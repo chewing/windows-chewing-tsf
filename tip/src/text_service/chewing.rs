@@ -264,11 +264,12 @@ impl ChewingTextService {
             ime_mode_button.cast()?,
         ];
 
+        Config::grant_sandbox_access();
+
         let cfg = Config::from_reg().unwrap_or_else(|error| {
             error!("unable to load config: {error}");
             Config::default()
         });
-        cfg.grant_sandbox_access();
 
         // Initialize a temp editor, this will be replaced in init_chewing_context.
         let editor = Editor::chewing(None, None)?;

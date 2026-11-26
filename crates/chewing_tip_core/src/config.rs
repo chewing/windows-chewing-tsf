@@ -8,21 +8,23 @@ use log::error;
 use scoped_error::{expect_error, expect_error_fn, impl_context_error};
 use serde::{Deserialize, Serialize};
 use windows::{
-    core::{w, Param, HSTRING, PCWSTR, PWSTR},
     Win32::{
-        Foundation::{LocalFree, HLOCAL},
+        Foundation::{APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER, HLOCAL, LocalFree},
         Security::{
-            AddMandatoryAce, AllocateAndInitializeSid,
+            ACL, ACL_REVISION, AddMandatoryAce, AllocateAndInitializeSid,
             Authorization::{
-                GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W,
-                GRANT_ACCESS, SE_FILE_OBJECT, SE_OBJECT_TYPE, SE_REGISTRY_KEY, TRUSTEE_IS_GROUP,
-                TRUSTEE_IS_SID, TRUSTEE_W,
+                EXPLICIT_ACCESS_W, GRANT_ACCESS, GetNamedSecurityInfoW, SE_FILE_OBJECT,
+                SE_OBJECT_TYPE, SE_REGISTRY_KEY, SetEntriesInAclW, SetNamedSecurityInfoW,
+                TRUSTEE_IS_GROUP, TRUSTEE_IS_SID, TRUSTEE_W,
             },
-            FreeSid, InitializeAcl, ACL, ACL_REVISION, DACL_SECURITY_INFORMATION,
-            LABEL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_APP_PACKAGE_AUTHORITY,
+            DACL_SECURITY_INFORMATION, FreeSid, InitializeAcl, LABEL_SECURITY_INFORMATION,
+            PSECURITY_DESCRIPTOR, PSID, SECURITY_APP_PACKAGE_AUTHORITY,
             SECURITY_MANDATORY_LABEL_AUTHORITY, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
         },
-        Storage::FileSystem::{DELETE, FILE_GENERIC_READ, FILE_GENERIC_WRITE},
+        Storage::{
+            FileSystem::{DELETE, FILE_GENERIC_READ, FILE_GENERIC_WRITE},
+            Packaging::Appx::GetCurrentPackageFullName,
+        },
         System::{
             Registry::{KEY_READ, KEY_WOW64_64KEY},
             SystemServices::{
@@ -32,8 +34,25 @@ use windows::{
             },
         },
     },
+    core::{HSTRING, PCWSTR, PWSTR, Param, w},
 };
-use windows_registry::{Key, CURRENT_USER};
+use windows_registry::{CURRENT_USER, Key};
+
+// Writing to registry in a MSIX app container will cause a private
+// copy of the HKCU hive to be created. That leads to stale config
+// value so we must skip any config update while in a MSIX container.
+pub fn in_msix() -> bool {
+    let mut length = 0;
+    let res = unsafe { GetCurrentPackageFullName(&mut length, None) };
+    if res == ERROR_INSUFFICIENT_BUFFER {
+        return true;
+    }
+    if res == APPMODEL_ERROR_NO_PACKAGE {
+        return false;
+    }
+    // fail safe
+    true
+}
 
 #[derive(Debug, PartialEq, Default, Serialize, Deserialize)]
 pub struct Config {
@@ -163,7 +182,11 @@ impl Default for ChewingTsfConfig {
 }
 
 impl Config {
-    pub fn grant_sandbox_access(&self) {
+    pub fn grant_sandbox_access() {
+        if in_msix() {
+            error!("skip grant sandbox access because we are in a MSIX container");
+            return;
+        }
         // AppContainer app, like the SearchHost.exe powering the start menu search bar
         // needs this to access the settings.
         if let Err(error) = grant_app_container_access(
@@ -253,6 +276,10 @@ impl Config {
             if let Ok(value) = reg_get_bool(&key, "PhraseChoiceRearward") {
                 cfg.phrase_choice_rearward = value;
             }
+            log::debug!(
+                "trying to load config: {:?}",
+                reg_get_bool(&key, "PhraseChoiceRearward")
+            );
             if let Ok(value) = reg_get_bool(&key, "AdvanceAfterSelection") {
                 cfg.advance_after_selection = value;
             }
@@ -362,6 +389,8 @@ impl Config {
                     .collect();
             }
 
+            log::info!("read config: {:?}", cfg);
+
             Ok(Config {
                 chewing_tsf: cfg,
                 symbols_dat: String::new(),
@@ -370,6 +399,11 @@ impl Config {
         })
     }
     pub fn save_reg(&self) {
+        if in_msix() {
+            error!("skip save_reg because we are in a MSIX container");
+            return;
+        }
+
         let chewing_tsf = &self.chewing_tsf;
 
         let Ok(key) = CURRENT_USER
