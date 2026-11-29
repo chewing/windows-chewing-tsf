@@ -73,9 +73,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "7ef9f9c8a7d87f82f58a159bdc55b14364216c22",
-      "url": "https://codeberg.org/chewing/windows-chewing-preferences/archive/7ef9f9c8a7d87f82f58a159bdc55b14364216c22.tar.gz",
-      "hash": "sha256-Mtam8hvpWnRuPcpA7tmmcjuRgjzM/4ie9y60Lc9wH8E="
+      "revision": "4bbe06c7cd621e59637b3801f864fdb0377b39ed",
+      "url": "https://codeberg.org/chewing/windows-chewing-preferences/archive/4bbe06c7cd621e59637b3801f864fdb0377b39ed.tar.gz",
+      "hash": "sha256-5aPHAxKYeD3EIJi2EctVTgW565EDc50i1ziJjebIJAo="
     }
   },
   "version": 8
