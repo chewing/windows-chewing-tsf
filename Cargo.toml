@@ -11,7 +11,6 @@ members = [
 version = "26.11.0"
 
 [workspace.dependencies]
-anyhow = "1"
 chewing = "0.14.0-rc.1"
 embed-resource = "3.0.1"
 interprocess = "2.4.1"

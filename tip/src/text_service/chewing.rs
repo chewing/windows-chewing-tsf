@@ -28,6 +28,7 @@ use log::{debug, error, info};
 use scoped_error::impl_context_error;
 use scoped_error::{ErrorExt, expect_error};
 use windows::Win32::Foundation::{GetLastError, HINSTANCE, POINT, RECT};
+use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use windows::Win32::UI::TextServices::{
@@ -41,9 +42,9 @@ use windows::Win32::UI::TextServices::{
     ITfComposition, ITfLangBarItemButton, ITfLangBarItemMgr, ITfThreadMgr,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CheckMenuItem, EnableMenuItem, GetCursorPos, HICON, HMENU, MF_CHECKED, MF_ENABLED, MF_GRAYED,
-    MF_UNCHECKED, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_LEFTBUTTON, TPM_NONOTIFY, TPM_RETURNCMD,
-    TrackPopupMenu,
+    CheckMenuItem, EnableMenuItem, GetCursorPos, HICON, HMENU, MB_ICONWARNING, MF_CHECKED,
+    MF_ENABLED, MF_GRAYED, MF_UNCHECKED, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_LEFTBUTTON,
+    TPM_NONOTIFY, TPM_RETURNCMD, TrackPopupMenu,
 };
 use windows_core::{ComObject, ComObjectInner, GUID, HSTRING, Interface};
 use zhconv::{Variant, zhconv};
@@ -711,6 +712,12 @@ impl ChewingTextService {
         if last_behavior == EditorKeyBehavior::Ignore {
             debug!("early return - chewing ignored key");
             return Ok(false);
+        }
+
+        if last_behavior == EditorKeyBehavior::Bell {
+            if self.cfg.chewing_tsf.beep_on_error {
+                let _ = unsafe { MessageBeep(MB_ICONWARNING) };
+            }
         }
 
         // Not composing so we can commit the text immediately
