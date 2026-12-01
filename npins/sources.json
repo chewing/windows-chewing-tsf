@@ -59,9 +59,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "8e4de422b2d15814b41147fff22e1fabc6160f79",
-      "url": "https://codeberg.org/chewing/windows-chewing-editor/archive/8e4de422b2d15814b41147fff22e1fabc6160f79.tar.gz",
-      "hash": "sha256-u7dRnIuyE0/pI5HsQdpR263mMk/TSCZ/PTinjICbzZU="
+      "revision": "4e8f9ca85b33973e819dd44f7e2b5809ea378e52",
+      "url": "https://codeberg.org/chewing/windows-chewing-editor/archive/4e8f9ca85b33973e819dd44f7e2b5809ea378e52.tar.gz",
+      "hash": "sha256-O+q/jYTnCyChqashs2ERxsVDrSTjqZlR0BMPeI82QN8="
     },
     "windows-chewing-preferences": {
       "type": "Git",
