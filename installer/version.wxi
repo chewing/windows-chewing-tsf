@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Include>
-    <?define Version = "26.11.712"?>
-    <?define VersionSuffix = "local"?>
+    <?define Version = "26.12.764"?>
+    <?define VersionSuffix = "26_12_764"?>
 </Include>

@@ -2,16 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 26.12.764 - 2026-12-04
 
 ### 🚀 Features
 
 - tip: initial support for rule based re-ranking
+- tip: context aware candidate list sorting
+- tip: new "keep invalid zhuyin" option
+- tip: new "beep on error" option
+- editor: re-added support for importing chweing v3 format (chewing.dat)
+  and v2 PIME format (chewing.sqlite3) user dictionary
+- editor: support read-only view for v4 static dictionary
+- editor: show the location for user history (history_dict.bin) file.
+- prefs: moved "auto learn new words" to advanced option.
 
 ### 🐛 Bug Fixes
 
 - installer: more changes to lower AV false-positives
+- installer: improve resilience by ignoring errors from custom actions
 - tip: respect CapsLock in English mode
+- tip: skip writing to registry when running in MSIX app container to avoid
+  stale settings caused by shadow hive.
+
+### 🚜 Refactor
+
+- tip: update libchewing core to use new user correction history module
+- tip: use taffy-rs for 2D layout
+- tip: add base boosting for words in user dictionary
+- tip: better learning support for corrections by Tab
+- tip: removed session history module
+- data: update to libchewing-data v2026.12.2
 
 
 ## 26.11.724 - 2026-11-08
