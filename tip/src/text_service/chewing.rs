@@ -1436,6 +1436,7 @@ impl ChewingTextService {
             opt.disable_auto_learn_phrase = !cfg.enable_auto_learn;
             opt.auto_learn_user_history = cfg.auto_learn_user_history;
             opt.auto_learn_new_words = cfg.auto_learn_new_words;
+            opt.auto_commit_threshold = cfg.auto_commit_threshold;
             opt.enable_fullwidth_toggle_key = cfg.enable_fullwidth_toggle_key;
             opt.sort_candidates_by_frequency = cfg.sort_candidates_by_frequency;
             opt.conversion_engine = match cfg.conv_engine {
@@ -1469,19 +1470,17 @@ impl ChewingTextService {
         unsafe {
             CheckMenuItem(self.popup_menu, ID_OUTPUT_SIMP_CHINESE, check_flag.0);
         }
-        self.chewing_editor.set_editor_options(|opt| {
-            if self.cfg.chewing_tsf.default_full_space {
-                opt.character_form = CharacterForm::Fullwidth;
-            }
-            opt.auto_commit_threshold = 50;
-        });
-
         self.lang_mode.set(if self.cfg.chewing_tsf.default_english {
             TsfLangMode::English
         } else {
             TsfLangMode::Chinese
         });
         self.apply_runtime_config()?;
+        self.chewing_editor.set_editor_options(|opt| {
+            if self.cfg.chewing_tsf.default_full_space {
+                opt.character_form = CharacterForm::Fullwidth;
+            }
+        });
         Ok(())
     }
 
