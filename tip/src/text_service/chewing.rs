@@ -565,9 +565,15 @@ impl ChewingTextService {
             // do nothing, handled later
         } else if evt.ksym.is_unicode() {
             let mut momentary_english_mode = false;
-            let mut upper_case = false;
-            if evt.is_state_on(KeyState::Shift) || evt.is_state_on(KeyState::CapsLock) {
-                upper_case = true;
+            let mut upper_case = if self.cfg.chewing_tsf.enable_caps_lock
+                && !self.cfg.chewing_tsf.lock_chinese_on_caps_lock
+            {
+                !evt.is_state_on(KeyState::CapsLock)
+            } else {
+                evt.is_state_on(KeyState::CapsLock)
+            };
+            if evt.is_state_on(KeyState::Shift) {
+                upper_case = !upper_case;
             }
             // If shift is pressed, but we don't want to enter full shape symbols, or easy_symbol_input is not enabled
             if evt.is_state_on(KeyState::Shift)
@@ -579,20 +585,13 @@ impl ChewingTextService {
             {
                 momentary_english_mode = true;
                 // First determine the case by Shift
-                if !self.cfg.chewing_tsf.upper_case_with_shift {
-                    upper_case = false;
-                }
+                upper_case = self.cfg.chewing_tsf.upper_case_with_shift;
                 // Then invert it with CapsLock state
-                if self.cfg.chewing_tsf.enable_caps_lock
-                    && self.cfg.chewing_tsf.lock_chinese_on_caps_lock
+                if evt.is_state_on(KeyState::CapsLock)
+                    && (!self.cfg.chewing_tsf.lock_chinese_on_caps_lock
+                        || !self.cfg.chewing_tsf.enable_caps_lock)
                 {
-                    if !evt.is_state_on(KeyState::CapsLock) {
-                        upper_case = !upper_case;
-                    }
-                } else {
-                    if evt.is_state_on(KeyState::CapsLock) {
-                        upper_case = !upper_case;
-                    }
+                    upper_case = !upper_case;
                 }
             }
             evt.ksym = if evt.ksym.is_ascii() {

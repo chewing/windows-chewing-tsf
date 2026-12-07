@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### 🚀 Features
+
+- ?
+
+### 🐛 Bug Fixes
+
+- tip: set correct letter case when lock_chinese_on_caps_lock is disabled
+
+### 🚜 Refactor
+
+- ?
+
+
 ## 26.12.764 - 2026-12-04
 
 ### 🚀 Features
