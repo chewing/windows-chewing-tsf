@@ -38,8 +38,8 @@ let
     };
     cargoVendorDir = craneLib.vendorCargoDeps {
       outputHashes = {
-        "git+https://codeberg.org/chewing/libchewing.git#9856979e4f458b3e155f7345a9f41437a8e5d41c" =
-          "sha256-4t23whkCMTgCMDXmsQCQkKfxZwd2yInRcgnEZopDP3Q=";
+        "git+https://codeberg.org/chewing/libchewing.git#eb570c48806c6785014571ec20086fdcabe3247a" =
+          "sha256-KkYX0xDlJsWrl4e1ZeQ5Iz17/VVPk4KDSeiWattpR/s=";
       };
       cargoLock = ../Cargo.lock;
     };

@@ -45,7 +45,8 @@ let
   editor = pkgs.callPackage (sources.windows-chewing-editor + "/package.nix") { };
 
   wix-cli = pkgs.callPackage ./nix/wix-cli.nix { };
-  data = pkgs.callPackage ./nix/libchewing-data.nix { };
+  # data = pkgs.callPackage ./nix/libchewing-data.nix { };
+  libchewing = pkgs.callPackage ./nix/libchewing.nix { };
 
   shell = pkgs.mkShellNoCC {
     name = "windows-chewing-tsf-ci-shell";
@@ -81,7 +82,7 @@ let
       cp ${tips.x64}/chewing_tip.dll build/x64/chewing_tip_x64.dll
       cp ${tips.arm64}/chewing_tip.dll build/x64/chewing_tip_arm64.dll
       cp ${forwarder} build/x64/chewing_tip.dll
-      unzip -j ${data} -d build/Dictionary
+      cp ${libchewing}/share/libchewing/*.{bin,dat} build/Dictionary
       cp tip/rc/im.chewing.Chewing.ico build/chewing.ico
       cp ${tips.x64}/*.exe build/
       cp ${prefs}/*.exe build/
@@ -149,7 +150,7 @@ in
   inherit
     prefs
     editor
-    data
+    libchewing
     wix-cli
     ;
   inherit forwarder;
