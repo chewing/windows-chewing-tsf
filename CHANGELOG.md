@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### 🐛 Bug Fixes
 
 - tip: set correct letter case when lock_chinese_on_caps_lock is disabled
+- tip: align the candidate list labels
 
 ### 🚜 Refactor
 

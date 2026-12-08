@@ -238,6 +238,15 @@ impl View {
         let selkey_style = TextStyle::new(family.clone(), model.font_size, model.selkey_color);
         let page_style = TextStyle::new(family, model.font_size / 1.5, model.fg_color);
 
+        let selkey_labels: Vec<String> = model
+            .selkeys
+            .iter()
+            .map(|key| format!("{}.", char::from_u32(*key as u32).unwrap_or('?')))
+            .collect();
+
+        // All label tracks must use the same width. Measure the widest label once.
+        let selkey_width = measure_widest_label(&mut measurer, &selkey_labels, &selkey_style)?;
+
         let items = model.items.len();
         let cols = (model.cand_per_row as usize).clamp(1, items);
 
@@ -245,7 +254,7 @@ impl View {
         let bleed = panel.bleed();
 
         let mut tree = UiTree::new();
-        let mut grid_children: Vec<NodeId> = Vec::with_capacity(items + 1);
+        let mut grid_children: Vec<NodeId> = Vec::with_capacity(items * 2 + 1);
 
         // highlight
         if model.use_cursor && model.current_sel < items {
@@ -261,12 +270,13 @@ impl View {
                         bottom: length(-HIGHLIGHT_PAD_Y),
                     },
                     grid_row: Line {
-                        start: line(row as i16 + 1),
+                        start: line((row as i16) + 1),
                         end: span(1),
                     },
+                    // spans both the label and the candidate cell
                     grid_column: Line {
-                        start: line(col as i16 + 1),
-                        end: span(1),
+                        start: line((col * 2 + 1) as i16),
+                        end: span(2),
                     },
                     ..Default::default()
                 },
@@ -276,8 +286,8 @@ impl View {
             grid_children.push(highlight);
         }
 
-        // sel. text boxes
-        for (i, (key, text)) in model.selkeys.iter().zip(model.items.iter()).enumerate() {
+        // selkey + candidate pairs
+        for (i, (selkey, text)) in selkey_labels.iter().zip(model.items.iter()).enumerate() {
             let selected = model.use_cursor && i == model.current_sel;
             let fg = if selected {
                 model.highlight_fg_color
@@ -285,31 +295,58 @@ impl View {
                 model.fg_color
             };
 
-            let selkey = format!("{}.", char::from_u32(*key as u32).unwrap_or('?'));
-            let sel_node =
-                render::text_node(&mut tree, Style::default(), selkey, selkey_style.clone())?;
+            let row = i / cols;
+            let col = i % cols;
+
+            let sel_node = render::text_node(
+                &mut tree,
+                Style {
+                    grid_row: Line {
+                        start: line((row as i16) + 1),
+                        end: span(1),
+                    },
+                    grid_column: Line {
+                        start: line((col * 2 + 1) as i16),
+                        end: span(1),
+                    },
+                    // right-align the label inside its fixed-width grid area
+                    justify_self: Some(AlignItems::END),
+                    ..Default::default()
+                },
+                selkey.clone(),
+                selkey_style.clone(),
+            )?;
+
             let cand_node = render::text_node(
                 &mut tree,
-                Style::default(),
+                Style {
+                    grid_row: Line {
+                        start: line((row as i16) + 1),
+                        end: span(1),
+                    },
+                    grid_column: Line {
+                        start: line((col * 2 + 2) as i16),
+                        end: span(1),
+                    },
+                    ..Default::default()
+                },
                 text.clone(),
                 TextStyle::new(item_style.font_family.clone(), item_style.font_size, fg),
             )?;
-            grid_children.push(tree.new_with_children(
-                Style {
-                    display: Display::Flex,
-                    flex_direction: FlexDirection::Row,
-                    align_items: AlignItems::START,
-                    ..Default::default()
-                },
-                &[sel_node, cand_node],
-            )?);
+
+            grid_children.push(sel_node);
+            grid_children.push(cand_node);
         }
 
         let grid = tree.new_with_children(
             Style {
                 display: Display::Grid,
                 position: Position::Relative,
-                grid_template_columns: vec![repeat(cols as u16, vec![auto()])],
+                // For each candidate column: fixed label track + auto candidate track.
+                grid_template_columns: vec![repeat(
+                    cols as u16,
+                    vec![length(selkey_width), auto()],
+                )],
                 grid_auto_rows: vec![auto()],
                 gap: TaffySize {
                     width: length(COL_SPACING),
@@ -438,6 +475,34 @@ impl View {
 
         Ok(())
     }
+}
+
+fn measure_widest_label(
+    measurer: &mut TextMeasurer,
+    labels: &[String],
+    style: &TextStyle,
+) -> Result<f32> {
+    if labels.is_empty() {
+        return Ok(0.0);
+    }
+
+    let mut tree = UiTree::new();
+    let children = labels
+        .iter()
+        .map(|label| render::text_node(&mut tree, Style::default(), label.clone(), style.clone()))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    // One auto column containing all labels so width is the widest label.
+    let root = tree.new_with_children(
+        Style {
+            display: Display::Grid,
+            grid_template_columns: vec![auto()],
+            ..Default::default()
+        },
+        &children,
+    )?;
+
+    Ok(render::compute_layout(&mut tree, root, measurer)?.width)
 }
 
 impl CandidateList {
