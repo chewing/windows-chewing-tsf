@@ -2,24 +2,22 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use scoped_error::ErrorExt;
 
-pub(crate) mod config;
-mod releases;
-mod version;
+use crate::{config::ChewingTsfConfig, update::config::CheckUpdateConfig};
 
-pub fn check_for_update() {
+pub mod config;
+mod releases;
+pub mod version;
+
+pub fn check_for_update(tsf_config: &ChewingTsfConfig, cfg: &mut CheckUpdateConfig) {
     log::info!("Checking for update...");
-    let cfg = match config::get_check_update_config() {
-        Ok(cfg) => cfg,
-        Err(error) => {
-            log::error!("{}", error.report());
-            return;
-        }
-    };
+    if let Err(error) = cfg.reload_if_needed() {
+        log::error!("{}", error.report());
+    }
 
     if cfg.current_update_info_url.is_empty() {
         // If we don't know the current update status, then we skip the checks if
         // we just checked before.
-        if !cfg.enabled {
+        if !cfg.is_enabled(tsf_config) {
             log::info!("Check for update was disabled; abort");
             return;
         }
@@ -39,12 +37,13 @@ pub fn check_for_update() {
     }
 
     // Always clear update URL before a new check
-    if let Err(error) = config::set_update_info_url("") {
-        log::error!("{}", error.report());
-    }
+    cfg.reset_current_update_info_url();
 
-    if !cfg.enabled {
+    if !cfg.is_enabled(tsf_config) {
         log::info!("Check for update was disabled; abort");
+        if let Err(error) = cfg.save_file() {
+            log::error!("{}", error.report());
+        }
         return;
     }
 
@@ -53,29 +52,25 @@ pub fn check_for_update() {
     match releases::fetch_releases() {
         Ok(releases) => 'check: {
             for rel in releases {
-                if rel.channel == cfg.channel && version::version_gt(&rel.version, &dll_version) {
+                if rel.channel == tsf_config.auto_check_update_channel
+                    && version::version_gt(&rel.version, &dll_version)
+                {
                     log::info!("Updates available: version {}", rel.version);
-                    if let Err(error) = config::set_update_info_url(&rel.url) {
-                        log::error!("{}", error.report());
-                    }
+                    cfg.current_update_info_url = rel.url;
                     break 'check;
                 }
             }
             // no new releases were found, clear update url
             log::info!("No new releases found");
-            if let Err(error) = config::set_update_info_url("") {
-                log::error!("{}", error.report());
-            }
+            cfg.reset_current_update_info_url();
         }
         Err(error) => {
             log::error!("{}", error.report());
-            if let Err(error) = config::set_update_info_url("") {
-                log::error!("{}", error.report());
-            }
-            return;
+            cfg.reset_current_update_info_url();
         }
     }
-    if let Err(error) = config::set_last_update_check_time() {
+    cfg.set_last_update_check_time();
+    if let Err(error) = cfg.save_file() {
         log::error!("{}", error.report());
     }
 }

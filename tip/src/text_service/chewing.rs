@@ -267,10 +267,28 @@ impl ChewingTextService {
 
         Config::grant_sandbox_access();
 
-        let cfg = Config::from_reg().unwrap_or_else(|error| {
-            error!("unable to load config: {error}");
+        match Config::has_config_file() {
+            Ok(false) => {
+                let cfg = Config::from_reg().unwrap_or_else(|error| {
+                    error!("unable to load config: {}", error.report());
+                    Config::default()
+                });
+                if let Err(error) = cfg.save_file() {
+                    error!("unable to save config: {}", error.report());
+                }
+            }
+            Ok(true) => {}
+            Err(error) => {
+                error!("unable to check config file: {}", error.report());
+            }
+        }
+
+        let mut cfg = Config::from_file().unwrap_or_else(|error| {
+            error!("unable to load config: {}", error.report());
             Config::default()
         });
+
+        chewing_tip_core::update::check_for_update(&cfg.chewing_tsf, &mut cfg.update_config);
 
         // Initialize a temp editor, this will be replaced in init_chewing_context.
         let editor = Editor::chewing(None, None)?;
@@ -311,8 +329,6 @@ impl ChewingTextService {
             error!("unable to initialize chewing: {error:#}");
         }
 
-        chewing_tip_core::update::check_for_update();
-
         Ok(cts)
     }
 
@@ -348,7 +364,9 @@ impl ChewingTextService {
     }
 
     pub(super) fn on_thread_focus(&mut self) -> Result<()> {
-        let _ = self.cfg.reload_if_needed();
+        if let Err(error) = self.cfg.reload_if_needed() {
+            error!("on_thread_focus: {}", error.report());
+        }
         self.apply_runtime_config()?;
         self.sync_lang_mode(true)?;
         Ok(())
@@ -413,13 +431,6 @@ impl ChewingTextService {
             self.shift_key_state = ShiftKeyState::Down(Instant::now());
             shift_down = true;
         }
-        //
-        // Step 1. apply any config changes
-        //
-        if let Err(error) = self.apply_config_if_changed() {
-            error!("unable to load config: {error:#}");
-        }
-        //
         // Step 2. handle any mode change related keydown
         //
         // Ignore all keys if keyboard is closed
@@ -982,7 +993,7 @@ impl ChewingTextService {
                         error!("unable to toggle simplified chinese: {error}");
                     }
                 }
-                ID_CHECK_NEW_VER => open_url(&self.cfg.chewing_tsf.update_info_url),
+                ID_CHECK_NEW_VER => open_url(&self.cfg.update_config.current_update_info_url),
                 ID_ABOUT => open_url("chewing-preferences://about"),
                 ID_WEBSITE => open_url("https://chewing.im/"),
                 ID_GROUP => open_url("https://groups.google.com/group/chewing-devel"),
@@ -1393,7 +1404,11 @@ impl ChewingTextService {
             (TsfLangMode::Chinese, false) => self.lang_icons.tc,
             _ => self.lang_icons.en,
         };
-        let show_dot = !self.cfg.chewing_tsf.update_info_url.is_empty();
+        info!(
+            "current_update_info_url: {}",
+            self.cfg.update_config.current_update_info_url
+        );
+        let show_dot = !self.cfg.update_config.current_update_info_url.is_empty();
         match (ThemeDetector::detect_theme(), show_dot) {
             (WindowsTheme::Light | WindowsTheme::Unknown, true) => icons.light_dot,
             (WindowsTheme::Light | WindowsTheme::Unknown, false) => icons.light,
@@ -1448,13 +1463,6 @@ impl ChewingTextService {
             .unwrap_or(KeyboardLayoutCompat::Default);
         editor.set_syllable_editor(syl_editor_from_kbtype(kbtype));
         Ok(editor)
-    }
-
-    fn apply_config_if_changed(&mut self) -> Result<()> {
-        if self.cfg.reload_if_needed()? {
-            self.apply_runtime_config()?;
-        }
-        Ok(())
     }
 
     /// Initializes the config to the user default
@@ -1535,7 +1543,7 @@ impl ChewingTextService {
             let _ = EnableMenuItem(
                 self.popup_menu,
                 ID_CHECK_NEW_VER,
-                match self.cfg.chewing_tsf.update_info_url.as_str() {
+                match self.cfg.update_config.current_update_info_url.as_str() {
                     "" => MF_GRAYED,
                     _ => MF_ENABLED,
                 },

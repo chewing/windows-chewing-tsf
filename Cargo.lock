@@ -219,6 +219,8 @@ dependencies = [
  "scoped-error",
  "serde",
  "serde_json",
+ "tempfile",
+ "toml",
  "ureq",
  "uuid",
  "widestring",

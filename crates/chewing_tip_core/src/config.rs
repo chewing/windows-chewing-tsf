@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Kan-Ru Chen
 
-use std::{fmt::Display, ptr::null_mut, str::FromStr, time::SystemTime};
+use std::{
+    fmt::Display, fs, os::windows::fs::MetadataExt, ptr::null_mut, str::FromStr, time::SystemTime,
+};
 
 use chewing::SearchPath;
 use log::error;
 use scoped_error::{expect_error, expect_error_fn, impl_context_error};
 use serde::{Deserialize, Serialize};
+use tempfile::NamedTempFile;
 use windows::{
     Win32::{
         Foundation::{APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER, HLOCAL, LocalFree},
@@ -38,6 +41,8 @@ use windows::{
 };
 use windows_registry::{CURRENT_USER, Key};
 
+use crate::update::{config::CheckUpdateConfig, version};
+
 // Writing to registry in a MSIX app container will cause a private
 // copy of the HKCU hive to be created. That leads to stale config
 // value so we must skip any config update while in a MSIX container.
@@ -54,14 +59,17 @@ pub fn in_msix() -> bool {
     true
 }
 
-#[derive(Debug, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub chewing_tsf: ChewingTsfConfig,
+    pub update_config: CheckUpdateConfig,
     pub symbols_dat: String,
     pub swkb_dat: String,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ChewingTsfConfig {
     pub switch_lang_with_shift: bool,
     pub shift_key_sensitivity: i32,
@@ -111,8 +119,7 @@ pub struct ChewingTsfConfig {
     pub sync_lang_mode_openclose: bool,
     pub keybind: Vec<KeybindValue>,
     pub auto_check_update_channel: String,
-    pub update_info_url: String,
-    pub last_update_check_time: u64,
+    #[serde(skip)]
     pub modified_timestamp: u64,
 }
 
@@ -177,15 +184,15 @@ impl Default for ChewingTsfConfig {
                     param: "".to_string(),
                 },
             ],
-            auto_check_update_channel: "stable".to_string(),
-            update_info_url: "".to_string(),
-            last_update_check_time: 0,
+            auto_check_update_channel: version::chewing_dll_channel(),
             modified_timestamp: 0,
         }
     }
 }
 
 impl Config {
+    const FILENAME: &str = "tsf_config.toml";
+
     pub fn grant_sandbox_access() {
         if in_msix() {
             error!("skip grant sandbox access because we are in a MSIX container");
@@ -212,13 +219,54 @@ impl Config {
         }
     }
     pub fn reload_if_needed(&mut self) -> Result<bool, ConfigError> {
-        let cfg = Config::from_reg()?;
-        if cfg == *self {
-            Ok(false)
-        } else {
-            *self = cfg;
+        expect_error("Failed to read config from file", || {
+            let sp = SearchPath::from_env();
+            let user_datadir = sp.user_datadir().ok_or("user datadir not found")?;
+            let config_path = user_datadir.join(Self::FILENAME);
+            let metadata = config_path.metadata()?;
+            if metadata.last_write_time() < self.chewing_tsf.modified_timestamp {
+                return Ok(false);
+            }
+            let content = fs::read_to_string(config_path)?;
+            self.chewing_tsf = toml::from_str(&content)?;
+            self.chewing_tsf.modified_timestamp = metadata.last_write_time();
             Ok(true)
-        }
+        })
+    }
+    pub fn from_file() -> Result<Config, ConfigError> {
+        expect_error("Failed to read config from file", || {
+            let sp = SearchPath::from_env();
+            let user_datadir = sp.user_datadir().ok_or("user datadir not found")?;
+            let config_path = user_datadir.join(Self::FILENAME);
+            let metadata = config_path.metadata()?;
+            let content = fs::read_to_string(config_path)?;
+            let mut chewing_tsf: ChewingTsfConfig = toml::from_str(&content)?;
+            chewing_tsf.modified_timestamp = metadata.last_write_time();
+            Ok(Config {
+                chewing_tsf,
+                ..Default::default()
+            })
+        })
+    }
+    pub fn save_file(&self) -> Result<(), ConfigError> {
+        expect_error("Failed to save config to file", || {
+            let sp = SearchPath::from_env();
+            let user_datadir = sp.user_datadir().ok_or("user datadir not found")?;
+            let config_path = user_datadir.join(Self::FILENAME);
+            let temp = NamedTempFile::new_in(user_datadir)?;
+            let content = toml::to_string_pretty(&self.chewing_tsf)?;
+            fs::write(&temp, &content)?;
+            temp.persist(config_path)?;
+            Ok(())
+        })
+    }
+    pub fn has_config_file() -> Result<bool, ConfigError> {
+        expect_error("Failed to stat config from file", || {
+            let sp = SearchPath::from_env();
+            let user_datadir = sp.user_datadir().ok_or("user datadir not found")?;
+            let config_path = user_datadir.join(Self::FILENAME);
+            Ok(config_path.exists())
+        })
     }
     pub fn from_reg() -> Result<Config, ConfigError> {
         expect_error("Failed to load config from registry", || {
@@ -379,12 +427,6 @@ impl Config {
             if let Ok(value) = key.get_string("AutoCheckUpdateChannel") {
                 cfg.auto_check_update_channel = value;
             }
-            if let Ok(value) = key.get_string("UpdateInfoUrl") {
-                cfg.update_info_url = value;
-            }
-            if let Ok(value) = key.get_u64("LastUpdateCheckTime") {
-                cfg.last_update_check_time = value;
-            }
             if let Ok(value) = key.get_u64("ModifiedTimestamp") {
                 cfg.modified_timestamp = value;
             }
@@ -397,6 +439,7 @@ impl Config {
 
             Ok(Config {
                 chewing_tsf: cfg,
+                update_config: CheckUpdateConfig::default(),
                 symbols_dat: String::new(),
                 swkb_dat: String::new(),
             })
