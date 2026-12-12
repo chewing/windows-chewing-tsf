@@ -45,9 +45,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "d3fe74269f2a6652437e21e78eb7e83be81f6982",
-      "url": "https://github.com/oxalica/rust-overlay/archive/d3fe74269f2a6652437e21e78eb7e83be81f6982.tar.gz",
-      "hash": "sha256-7eEiezSku3lbZPUOXW8we1a7+xd5axkCQdyI3rzOKjo="
+      "revision": "50e7fb59e4cb12a3371e42eebfb392fe9ffc963d",
+      "url": "https://github.com/oxalica/rust-overlay/archive/50e7fb59e4cb12a3371e42eebfb392fe9ffc963d.tar.gz",
+      "hash": "sha256-KXEAssYuJ2WRdhxEYNBnWWFpcAk7MFJwJxNb5y35FHc="
     },
     "windows-chewing-editor": {
       "type": "Git",
@@ -59,9 +59,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "4e8f9ca85b33973e819dd44f7e2b5809ea378e52",
-      "url": "https://codeberg.org/chewing/windows-chewing-editor/archive/4e8f9ca85b33973e819dd44f7e2b5809ea378e52.tar.gz",
-      "hash": "sha256-O+q/jYTnCyChqashs2ERxsVDrSTjqZlR0BMPeI82QN8="
+      "revision": "33ac122233881242b4722ec6d7a07aae0fc68a25",
+      "url": "https://codeberg.org/chewing/windows-chewing-editor/archive/33ac122233881242b4722ec6d7a07aae0fc68a25.tar.gz",
+      "hash": "sha256-d0ISk3+ivufJ2a1tbASuqMrsNcFcQGam8q0VuUG/2zo="
     },
     "windows-chewing-preferences": {
       "type": "Git",
@@ -73,9 +73,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "8abe8ac4a8478b4f5ebb3f1861983f9fa5e7f632",
-      "url": "https://codeberg.org/chewing/windows-chewing-preferences/archive/8abe8ac4a8478b4f5ebb3f1861983f9fa5e7f632.tar.gz",
-      "hash": "sha256-U1nHL8T0fd4GIheAhbZuH0oZ3r/Wu24GBRZjhb36IlY="
+      "revision": "4a24221cdbf5b6c096c1e8f96e966770764fc9bb",
+      "url": "https://codeberg.org/chewing/windows-chewing-preferences/archive/4a24221cdbf5b6c096c1e8f96e966770764fc9bb.tar.gz",
+      "hash": "sha256-EzKiLFDnVw/J6K4Jg++J/KCoYs/3zO8biC1DJgOYo58="
     }
   },
   "version": 8
