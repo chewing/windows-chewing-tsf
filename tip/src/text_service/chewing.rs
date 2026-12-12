@@ -22,7 +22,7 @@ use chewing::input::keymap::{
 use chewing::input::keysym::{Keysym, SYM_CAPSLOCK, SYM_LEFTSHIFT, SYM_RIGHTSHIFT, SYM_SPACE};
 use chewing::input::{KeyState, KeyboardEvent, keycode, keysym};
 use chewing::zhuyin::Syllable;
-use chewing_tip_core::config::{ChewingTsfConfig, Config};
+use chewing_tip_core::config::{ChewingTsfConfig, Config, in_msix};
 use chewing_tip_core::shell::{migrate_user_dir, open_url, should_migrate_user_dir};
 use log::{debug, error, info};
 use scoped_error::impl_context_error;
@@ -265,7 +265,7 @@ impl ChewingTextService {
             ime_mode_button.cast()?,
         ];
 
-        if should_migrate_user_dir() {
+        if !in_msix() && should_migrate_user_dir() {
             migrate_user_dir()?;
         }
 
