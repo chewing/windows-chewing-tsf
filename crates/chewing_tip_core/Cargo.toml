@@ -16,6 +16,7 @@ serde.workspace = true
 serde_json.workspace = true
 tempfile = "3.27.0"
 toml = "1.2.3"
+uu_cp = "0.13.0"
 uuid = { version = "1.23.1", features = ["v4"] }
 widestring = "1.2.1"
 windows = { version = "0.62.2", features = [

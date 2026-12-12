@@ -2,8 +2,9 @@ use std::io::ErrorKind;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::{env, fs};
 
 use chewing::SearchPath;
 use windows::Foundation::Uri;
@@ -16,24 +17,65 @@ use windows::Win32::System::Threading::{
 };
 use windows::core::BSTR;
 
-use scoped_error::expect_error;
 use scoped_error::impl_context_error;
+use scoped_error::{bail, expect_error};
+
+// On Windows if a low integrity process tries to write to a higher integrity
+// process, it fails with PermissionDenied error. Current `fs::exists()` in Rust
+// happens to use CreateFile to check if a file exists that triggers this error.
+pub fn file_exists(path: &Path) -> bool {
+    match fs::exists(path) {
+        Ok(true) => true,
+        Ok(false) => false,
+        Err(error) => matches!(error.kind(), ErrorKind::PermissionDenied),
+    }
+}
+
+pub fn should_migrate_user_dir() -> bool {
+    chewing::user::should_migrate_windows_datadir()
+}
+
+pub fn migrate_user_dir() -> Result<(), ShellError> {
+    expect_error("Failed to migrate Windows data dir", || {
+        let Some(home_dir) = env::home_dir() else {
+            bail!("Failed to get USERPROFILE dir");
+        };
+
+        let Ok(path) = env::var("AppData") else {
+            bail!("Failed to get APPDATA dir");
+        };
+        let path = PathBuf::from(path).join("Chewing");
+        if !file_exists(&path) || !path.is_dir() {
+            bail!("%APPDATA%/Chewing is not a valid directory");
+        }
+
+        let options = uu_cp::Options {
+            recursive: true,
+            ..Default::default()
+        };
+        uu_cp::copy(&[path.clone()], &home_dir, &options)?;
+
+        // hide the data dir by default
+        let metadata = path.metadata()?;
+        let attributes = metadata.file_attributes();
+        let user_dir_w: Vec<u16> = path.as_os_str().encode_wide().collect();
+        unsafe {
+            SetFileAttributesW(
+                &BSTR::from_wide(&user_dir_w),
+                FILE_FLAGS_AND_ATTRIBUTES(attributes | FILE_ATTRIBUTE_HIDDEN.0),
+            )?;
+        };
+
+        Ok(())
+    })
+}
 
 pub fn user_dir() -> Result<PathBuf, ShellError> {
     expect_error("Unable to determine user dir", || {
         let sp = SearchPath::from_env();
         let user_dir = sp.user_datadir().ok_or("Unsupported operating system")?;
 
-        // NB: chewing might be loaded into a low mandatory integrity level process (SearchHost.exe).
-        // In that case, it might not be able to check if a file exists using CreateFile
-        // If the file exists, it will get the PermissionDenied error instead.
-        let user_dir_exists = match std::fs::exists(&user_dir) {
-            Ok(true) => true,
-            Err(e) => matches!(e.kind(), ErrorKind::PermissionDenied),
-            _ => false,
-        };
-
-        if !user_dir_exists {
+        if !file_exists(&user_dir) {
             std::fs::create_dir(&user_dir)?;
             let metadata = user_dir.metadata()?;
             let attributes = metadata.file_attributes();
