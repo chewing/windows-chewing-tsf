@@ -45,6 +45,7 @@ use windows_core::{
 };
 
 use crate::{
+    quirk::FpGuard,
     text_service::ui_elements::UiError,
     ui::{
         gfx::{
@@ -84,6 +85,8 @@ pub(crate) struct NotificationModel {
 }
 
 extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    let _fp = FpGuard::enter();
+
     let this = unsafe {
         let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const NotificationInner;
         if ptr.is_null() {

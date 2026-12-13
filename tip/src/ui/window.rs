@@ -13,7 +13,7 @@ use windows::Win32::{Foundation::*, UI::HiDpi::SetThreadDpiAwarenessContext};
 use windows::Win32::{Graphics::Gdi::*, UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
 use windows::core::*;
 
-use crate::com::G_HINSTANCE;
+use crate::{com::G_HINSTANCE, quirk::FpGuard};
 
 #[derive(Debug)]
 pub(crate) struct Window {
@@ -34,6 +34,8 @@ pub(crate) extern "system" fn wnd_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    let _fp = FpGuard::enter();
+
     match msg {
         WM_CREATE => {
             let create_ptr = lparam.0 as *const CREATESTRUCTW;

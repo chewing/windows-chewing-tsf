@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 - tip: set correct letter case when lock_chinese_on_caps_lock is disabled
 - tip: align the candidate list labels
+- tip: fix crashes when used with Delphi host applications.
 
 ### 🚜 Refactor
 
