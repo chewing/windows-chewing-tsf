@@ -580,35 +580,31 @@ impl ChewingTextService {
             // do nothing, handled later
         } else if evt.ksym.is_unicode() {
             let mut momentary_english_mode = false;
-            let mut upper_case = if self.cfg.chewing_tsf.enable_caps_lock
-                && !self.cfg.chewing_tsf.lock_chinese_on_caps_lock
-            {
-                !evt.is_state_on(KeyState::CapsLock)
-            } else {
-                evt.is_state_on(KeyState::CapsLock)
-            };
-            if evt.is_state_on(KeyState::Shift) {
-                upper_case = !upper_case;
-            }
-            // If shift is pressed, but we don't want to enter full shape symbols, or easy_symbol_input is not enabled
-            if evt.is_state_on(KeyState::Shift)
-                && matches!(self.lang_mode.get(), TsfLangMode::Chinese)
-                && (!self.cfg.chewing_tsf.full_shape_symbols || evt.ksym.is_atoz())
-                && !self.cfg.chewing_tsf.easy_symbols_with_shift
-                && !(evt.is_state_on(KeyState::Control)
-                    && self.cfg.chewing_tsf.easy_symbols_with_shift_ctrl)
-            {
-                momentary_english_mode = true;
-                // First determine the case by Shift
-                upper_case = self.cfg.chewing_tsf.upper_case_with_shift;
-                // Then invert it with CapsLock state
-                if evt.is_state_on(KeyState::CapsLock)
-                    && (!self.cfg.chewing_tsf.lock_chinese_on_caps_lock
-                        || !self.cfg.chewing_tsf.enable_caps_lock)
+            let upper_case = if matches!(self.lang_mode.get(), TsfLangMode::Chinese) {
+                // If shift is pressed, but we don't want to enter full shape symbols,
+                // or easy_symbol_input is not enabled.
+                if evt.is_state_on(KeyState::Shift)
+                    && (!self.cfg.chewing_tsf.full_shape_symbols || evt.ksym.is_atoz())
+                    && !self.cfg.chewing_tsf.easy_symbols_with_shift
+                    && !(evt.is_state_on(KeyState::Control)
+                        && self.cfg.chewing_tsf.easy_symbols_with_shift_ctrl)
                 {
-                    upper_case = !upper_case;
+                    momentary_english_mode = true;
+                    if self.cfg.chewing_tsf.upper_case_with_shift {
+                        evt.is_state_on(KeyState::Shift)
+                    } else {
+                        !evt.is_state_on(KeyState::Shift)
+                    }
+                } else {
+                    evt.is_state_on(KeyState::Shift)
                 }
-            }
+            } else {
+                if self.cfg.chewing_tsf.enable_caps_lock {
+                    evt.is_state_on(KeyState::Shift)
+                } else {
+                    evt.is_state_on(KeyState::Shift) ^ evt.is_state_on(KeyState::CapsLock)
+                }
+            };
             evt.ksym = if evt.ksym.is_ascii() {
                 let code = evt.ksym.to_unicode();
                 if upper_case {
