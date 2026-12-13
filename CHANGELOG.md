@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### 🚀 Features
 
-- ?
+- tip: add new option for switching mode with only left or right shift
 
 ### 🐛 Bug Fixes
 

@@ -169,7 +169,8 @@ pub(super) struct ChewingTextService {
 
     has_focus: bool,
     output_simp_chinese: bool,
-    shift_key_state: ShiftKeyState,
+    lshift_key_state: ShiftKeyState,
+    rshift_key_state: ShiftKeyState,
     cfg: Config,
     kbtype: KeyboardLayoutCompat,
     keymap: KeymapOp,
@@ -308,7 +309,8 @@ impl ChewingTextService {
             lang_mode: Cell::new(TsfLangMode::English),
             has_focus: true,
             output_simp_chinese: Default::default(),
-            shift_key_state: ShiftKeyState::Up,
+            lshift_key_state: ShiftKeyState::Up,
+            rshift_key_state: ShiftKeyState::Up,
             cfg,
             kbtype: KeyboardLayoutCompat::Default,
             keymap: KeymapOp::None,
@@ -422,17 +424,33 @@ impl ChewingTextService {
             && evt.ksym != SYM_RIGHTSHIFT
             && evt.is_state_on(KeyState::Shift)
         {
-            self.shift_key_state = ShiftKeyState::Consumed;
+            self.lshift_key_state = ShiftKeyState::Consumed;
+            self.rshift_key_state = ShiftKeyState::Consumed;
         }
-        debug!(evt:?, shift_key_state:? = self.shift_key_state; "on_test_keydown");
+        debug!(
+            evt:?,
+            lshift_key_state:? = self.lshift_key_state,
+            rshift_key_state:? = self.rshift_key_state;
+            "on_test_keydown"
+        );
 
         let mut shift_down = false;
-        if (evt.ksym == SYM_LEFTSHIFT || evt.ksym == SYM_RIGHTSHIFT)
-            && self.cfg.chewing_tsf.switch_lang_with_shift
-            && matches!(self.shift_key_state, ShiftKeyState::Up)
+        if evt.ksym == SYM_LEFTSHIFT
+            && (self.cfg.chewing_tsf.switch_lang_with_shift
+                || self.cfg.chewing_tsf.switch_lang_with_lshift)
+            && matches!(self.lshift_key_state, ShiftKeyState::Up)
         {
-            debug!("shift_key_state = Down");
-            self.shift_key_state = ShiftKeyState::Down(Instant::now());
+            debug!("lshift_key_state = Down");
+            self.lshift_key_state = ShiftKeyState::Down(Instant::now());
+            shift_down = true;
+        }
+        if evt.ksym == SYM_RIGHTSHIFT
+            && (self.cfg.chewing_tsf.switch_lang_with_shift
+                || self.cfg.chewing_tsf.switch_lang_with_rshift)
+            && matches!(self.rshift_key_state, ShiftKeyState::Up)
+        {
+            debug!("rshift_key_state = Down");
+            self.rshift_key_state = ShiftKeyState::Down(Instant::now());
             shift_down = true;
         }
         // Step 2. handle any mode change related keydown
@@ -778,17 +796,25 @@ impl ChewingTextService {
         ev: SystemKeyboardEvent,
     ) -> Result<bool> {
         let evt = ev.to_keyboard_event(self.keymap);
-        let last_is_shift = evt.ksym == SYM_LEFTSHIFT || evt.ksym == SYM_RIGHTSHIFT;
+
+        let last_is_lshift = evt.ksym == SYM_LEFTSHIFT
+            && self.lshift_key_state.release().is_some_and(|duration| {
+                duration < Duration::from_millis(self.cfg.chewing_tsf.shift_key_sensitivity as u64)
+            });
+        let last_is_rshift = evt.ksym == SYM_RIGHTSHIFT
+            && self.rshift_key_state.release().is_some_and(|duration| {
+                duration < Duration::from_millis(self.cfg.chewing_tsf.shift_key_sensitivity as u64)
+            });
+        let switch_with_lshift = self.cfg.chewing_tsf.switch_lang_with_shift
+            || self.cfg.chewing_tsf.switch_lang_with_lshift;
+        let switch_with_rshift = self.cfg.chewing_tsf.switch_lang_with_shift
+            || self.cfg.chewing_tsf.switch_lang_with_rshift;
+
         let last_is_capslock = evt.ksym == SYM_CAPSLOCK;
 
-        debug!(last_is_shift, last_is_capslock; "");
+        debug!(last_is_lshift, last_is_rshift, last_is_capslock; "");
 
-        if last_is_shift
-            && self.shift_key_state.release().is_some_and(|duration| {
-                duration < Duration::from_millis(self.cfg.chewing_tsf.shift_key_sensitivity as u64)
-            })
-            && self.cfg.chewing_tsf.switch_lang_with_shift
-        {
+        if (last_is_lshift && switch_with_lshift) || (last_is_rshift && switch_with_rshift) {
             // TODO: simplify this
             if self.cfg.chewing_tsf.enable_caps_lock {
                 // Locked by CapsLock

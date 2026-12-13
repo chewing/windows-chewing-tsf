@@ -8,8 +8,8 @@ use chewing::input::keymap::{
 };
 use chewing::input::{KeyboardEvent, keysym::*};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyboardState, MAPVK_VK_TO_VSC, MapVirtualKeyW, ToAscii, VIRTUAL_KEY, VK_CAPITAL,
-    VK_CONTROL, VK_LWIN, VK_MENU, VK_NUMLOCK, VK_SHIFT,
+    GetKeyboardState, MAPVK_VK_TO_VSC, MAPVK_VSC_TO_VK_EX, MapVirtualKeyW, ToAscii, VIRTUAL_KEY,
+    VK_CAPITAL, VK_CONTROL, VK_LWIN, VK_MENU, VK_NUMLOCK, VK_SHIFT,
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -35,6 +35,12 @@ impl SystemKeyboardEvent {
                 scan_code = unsafe { MapVirtualKeyW(vk as u32, MAPVK_VK_TO_VSC) } as u16;
             }
             scan_code
+        };
+        let vk = match VIRTUAL_KEY(vk) {
+            VK_SHIFT | VK_CONTROL | VK_MENU => unsafe {
+                MapVirtualKeyW(scan_code as u32, MAPVK_VSC_TO_VK_EX) as u16
+            },
+            _ => vk,
         };
         let mut key_state = [0u8; 256];
         let mut code = 0;

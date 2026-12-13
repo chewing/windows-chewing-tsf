@@ -72,6 +72,8 @@ pub struct Config {
 #[serde(default)]
 pub struct ChewingTsfConfig {
     pub switch_lang_with_shift: bool,
+    pub switch_lang_with_lshift: bool,
+    pub switch_lang_with_rshift: bool,
     pub shift_key_sensitivity: i32,
     pub enable_fullwidth_toggle_key: bool,
     pub enable_caps_lock: bool,
@@ -127,6 +129,8 @@ impl Default for ChewingTsfConfig {
     fn default() -> Self {
         Self {
             switch_lang_with_shift: true,
+            switch_lang_with_lshift: true,
+            switch_lang_with_rshift: true,
             shift_key_sensitivity: 200,
             enable_fullwidth_toggle_key: false,
             enable_caps_lock: false,
@@ -313,6 +317,12 @@ impl Config {
             if let Ok(value) = reg_get_bool(&key, "SwitchLangWithShift") {
                 cfg.switch_lang_with_shift = value;
             }
+            if let Ok(value) = reg_get_bool(&key, "SwitchLangWithLShift") {
+                cfg.switch_lang_with_lshift = value || cfg.switch_lang_with_shift;
+            }
+            if let Ok(value) = reg_get_bool(&key, "SwitchLangWithRShift") {
+                cfg.switch_lang_with_rshift = value || cfg.switch_lang_with_shift;
+            }
             if let Ok(value) = reg_get_i32(&key, "ShiftKeySensitivity") {
                 cfg.shift_key_sensitivity = value;
             }
@@ -492,6 +502,16 @@ impl Config {
             &key,
             "SwitchLangWithShift",
             chewing_tsf.switch_lang_with_shift,
+        );
+        let _ = reg_set_bool(
+            &key,
+            "SwitchLangWithLShift",
+            chewing_tsf.switch_lang_with_lshift,
+        );
+        let _ = reg_set_bool(
+            &key,
+            "SwitchLangWithRShift",
+            chewing_tsf.switch_lang_with_rshift,
         );
         let _ = reg_set_i32(
             &key,
