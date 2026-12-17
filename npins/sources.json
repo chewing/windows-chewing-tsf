@@ -32,9 +32,9 @@
     },
     "nixpkgs": {
       "type": "Url",
-      "url": "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1125912.93a9ed0a8660/nixexprs.tar.zst",
+      "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.2683.1a164748c5d5/nixexprs.tar.zst",
       "unpack": true,
-      "hash": "sha256-tFvjrdir1xJuUxdmsv+yK9PiZ4IMnFCeT8z0iayTlso="
+      "hash": "sha256-V1n7gDHl7NElJB9HbeTYT/QnUpcb9LILNiV3ALXvkVQ="
     },
     "rust-overlay": {
       "type": "Git",
