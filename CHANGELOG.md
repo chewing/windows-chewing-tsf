@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 
 - tip: migrate data dir to %USERPROFILE%/Chewing to avoid virtualized
   %APPDATA% in MSIX applications.
+- tip: make user pref and correction scale with words length
 
 
 ## 26.12.764 - 2026-12-04
