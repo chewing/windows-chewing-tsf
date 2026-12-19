@@ -2,11 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 26.12.787 - 2026-12-20
 
 ### 🚀 Features
 
 - tip: add new option for switching mode with only left or right shift
+- prefs: add an advanced option to enable/disable auto commit alphanumeric
+  symbols when preedit buffer is empty
 
 ### 🐛 Bug Fixes
 
@@ -19,6 +21,7 @@ All notable changes to this project will be documented in this file.
 - tip: migrate data dir to %USERPROFILE%/Chewing to avoid virtualized
   %APPDATA% in MSIX applications.
 - tip: make user pref and correction scale with words length
+- tip: better correction handling when preedit buffer has only one word
 
 
 ## 26.12.764 - 2026-12-04

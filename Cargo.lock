@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "chewing_tip"
-version = "26.12.764"
+version = "26.12.787"
 dependencies = [
  "anyhow",
  "cc",
@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "chewing_tip_core"
-version = "26.12.764"
+version = "26.12.787"
 dependencies = [
  "base64 0.22.1",
  "base64-serde",
@@ -1833,7 +1833,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tsfreg"
-version = "26.12.764"
+version = "26.12.787"
 dependencies = [
  "clap",
  "embedinator",
