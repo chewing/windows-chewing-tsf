@@ -83,6 +83,7 @@ pub struct ChewingTsfConfig {
     pub auto_learn_user_history: bool,
     pub auto_learn_new_words: bool,
     pub auto_commit_threshold: usize,
+    pub auto_commit_symbols: bool,
     pub esc_clean_all_buf: bool,
     pub full_shape_symbols: bool,
     pub upper_case_with_shift: bool,
@@ -140,6 +141,7 @@ impl Default for ChewingTsfConfig {
             auto_learn_user_history: true,
             auto_learn_new_words: false,
             auto_commit_threshold: 50,
+            auto_commit_symbols: true,
             esc_clean_all_buf: false,
             full_shape_symbols: true,
             upper_case_with_shift: false,
@@ -416,6 +418,9 @@ impl Config {
             if let Ok(value) = reg_get_i32(&key, "AutoCommitThreshold") {
                 cfg.auto_commit_threshold = value.max(0) as usize;
             }
+            if let Ok(value) = reg_get_bool(&key, "AutoCommitSymbols") {
+                cfg.auto_commit_symbols = value;
+            }
             if let Ok(value) = reg_get_bool(&key, "FullShapeSymbols") {
                 cfg.full_shape_symbols = value;
             }
@@ -603,6 +608,7 @@ impl Config {
             "AutoCommitThreshold",
             chewing_tsf.auto_commit_threshold as i32,
         );
+        let _ = reg_set_bool(&key, "AutoCommitSymbols", chewing_tsf.auto_commit_symbols);
         let _ = key.set_string(
             "AutoCheckUpdateChannel",
             &chewing_tsf.auto_check_update_channel,

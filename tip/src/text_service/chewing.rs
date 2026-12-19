@@ -518,6 +518,7 @@ impl ChewingTextService {
             if self.lang_mode.get() == LanguageMode::English
                 && shape_mode == CharacterForm::Halfwidth
                 && !simulate_english_layout
+                && self.cfg.chewing_tsf.auto_commit_symbols
             {
                 if evt.ksym == SYM_SPACE
                     && evt.is_state_on(KeyState::Shift)
@@ -535,6 +536,7 @@ impl ChewingTextService {
             if evt.ksym == SYM_SPACE
                 && shape_mode != CharacterForm::Fullwidth
                 && !evt.is_state_on(KeyState::Shift)
+                && self.cfg.chewing_tsf.auto_commit_symbols
             {
                 return Ok(false);
             }
@@ -1477,6 +1479,7 @@ impl ChewingTextService {
             opt.auto_learn_user_history = cfg.auto_learn_user_history;
             opt.auto_learn_new_words = cfg.auto_learn_new_words;
             opt.auto_commit_threshold = cfg.auto_commit_threshold;
+            opt.auto_commit_symbols = cfg.auto_commit_symbols;
             opt.enable_fullwidth_toggle_key = cfg.enable_fullwidth_toggle_key;
             opt.sort_candidates_by_frequency = cfg.sort_candidates_by_frequency;
             opt.conversion_engine = match cfg.conv_engine {
