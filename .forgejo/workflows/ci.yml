@@ -60,6 +60,7 @@ jobs:
         run: |
           echo "$API_TOKEN" > token
           niks3 push --server-url $CACHE_SERVER --auth-token-path token /nix/store/*
+          niks3 gc --server-url $CACHE_SERVER --auth-token-path token
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         if: false
