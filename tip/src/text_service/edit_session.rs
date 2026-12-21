@@ -116,7 +116,9 @@ impl ITfEditSession_Impl for SetCompositionString_Impl {
                 debug!("starting a new composition");
                 let context_composition: ITfContextComposition = self.context.cast()?;
                 let insert_at_selection: ITfInsertAtSelection = self.context.cast()?;
-                let range = insert_at_selection.InsertTextAtSelection(ec, TF_IAS_QUERYONLY, &[])?;
+                // XXX some text store reads the text buffer even if the length is 0
+                // HSTRING handles this correctly by always pointing to an null terminated empty buffer.
+                let range = insert_at_selection.InsertTextAtSelection(ec, TF_IAS_QUERYONLY, &HSTRING::new())?;
                 // XXX even though MS document says pSink is optional,
                 // StartComposition fails if NULL is passed.
                 let composition =
