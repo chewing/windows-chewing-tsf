@@ -7,20 +7,14 @@ use std::{
 };
 
 use logforth::record::{Level, LevelFilter};
-use windows::Win32::System::{
-    Com::{CoLockObjectExternal, IClassFactory, IClassFactory_Impl},
-    Console::{ATTACH_PARENT_PROCESS, AttachConsole},
-};
+use windows::Win32::System::Com::{CoLockObjectExternal, IClassFactory, IClassFactory_Impl};
 use windows::Win32::{Foundation::TRUE, System::SystemServices::DLL_PROCESS_ATTACH};
 use windows::core::{
     BOOL, ComObjectInner, ComObjectInterface, GUID, HRESULT, IUnknown, Interface, Ref, Result,
     implement,
 };
 
-use crate::{
-    logging::{self, WinDbg},
-    text_service::TextService,
-};
+use crate::{logging::WinDbg, text_service::TextService};
 
 pub(crate) static G_HINSTANCE: AtomicUsize = AtomicUsize::new(0);
 
@@ -34,22 +28,16 @@ extern "system" fn DllMain(
         let g_hinstance = G_HINSTANCE.load(Ordering::Relaxed);
         if g_hinstance == 0 {
             G_HINSTANCE.store(hmodule as usize, Ordering::Relaxed);
-            if logging::is_debugger_present() {
-                unsafe {
-                    let _ = AttachConsole(ATTACH_PARENT_PROCESS);
-                }
-                logforth::starter_log::builder()
-                    .dispatch(|d| {
-                        d.filter(if cfg!(debug_assertions) {
-                            LevelFilter::MoreSevereEqual(Level::Debug)
-                        } else {
-                            LevelFilter::MoreSevereEqual(Level::Info)
-                        })
-                        .append(WinDbg::default())
-                        .append(logforth::append::Stderr::default())
+            logforth::starter_log::builder()
+                .dispatch(|d| {
+                    d.filter(if cfg!(debug_assertions) {
+                        LevelFilter::MoreSevereEqual(Level::Debug)
+                    } else {
+                        LevelFilter::MoreSevereEqual(Level::Info)
                     })
-                    .apply();
-            }
+                    .append(WinDbg::default())
+                })
+                .apply();
             log::info!("chewing_tip.dll loaded");
         }
     }
