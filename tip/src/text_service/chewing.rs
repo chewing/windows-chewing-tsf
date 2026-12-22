@@ -267,7 +267,9 @@ impl ChewingTextService {
         ];
 
         if !in_msix() && should_migrate_user_dir() {
-            migrate_user_dir()?;
+            if let Err(error) = migrate_user_dir() {
+                log::error!("Failed to migrate user dir: {}", error.report());
+            }
         }
 
         Config::grant_sandbox_access();

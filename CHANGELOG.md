@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 26.12.x
+
+### 🐛 Bug Fixes
+
+- tip: more robust handling of failed user dir migration
+
+
 ## 26.12.787 - 2026-12-20
 
 ### 🚀 Features

@@ -17,7 +17,7 @@ use windows::Win32::System::Threading::{
 };
 use windows::core::BSTR;
 
-use scoped_error::impl_context_error;
+use scoped_error::{ErrorExt, impl_context_error};
 use scoped_error::{bail, expect_error};
 
 // On Windows if a low integrity process tries to write to a higher integrity
@@ -32,7 +32,20 @@ pub fn file_exists(path: &Path) -> bool {
 }
 
 pub fn should_migrate_user_dir() -> bool {
-    chewing::user::should_migrate_windows_datadir()
+    let default_data_dir = env::home_dir().map(|path| path.join("Chewing"));
+    if let Some(path) = default_data_dir
+        && file_exists(&path)
+        && path.is_dir()
+    {
+        return false;
+    }
+    if let Ok(path) = env::var("APPDATA") {
+        let path = PathBuf::from(path).join("Chewing");
+        if file_exists(&path) && path.is_dir() {
+            return true;
+        }
+    }
+    false
 }
 
 pub fn migrate_user_dir() -> Result<(), ShellError> {
@@ -41,7 +54,7 @@ pub fn migrate_user_dir() -> Result<(), ShellError> {
             bail!("Failed to get USERPROFILE dir");
         };
 
-        let Ok(path) = env::var("AppData") else {
+        let Ok(path) = env::var("APPDATA") else {
             bail!("Failed to get APPDATA dir");
         };
         let path = PathBuf::from(path).join("Chewing");
@@ -53,18 +66,30 @@ pub fn migrate_user_dir() -> Result<(), ShellError> {
             recursive: true,
             ..Default::default()
         };
-        uu_cp::copy(&[path.clone()], &home_dir, &options)?;
+        if let Err(error) = uu_cp::copy(&[path.clone()], &home_dir, &options) {
+            log::error!(
+                "Failed to copy files from {} to {}: {}",
+                home_dir.display(),
+                path.display(),
+                error.report()
+            );
+        }
 
         // hide the data dir by default
-        let metadata = path.metadata()?;
-        let attributes = metadata.file_attributes();
-        let user_dir_w: Vec<u16> = path.as_os_str().encode_wide().collect();
-        unsafe {
-            SetFileAttributesW(
-                &BSTR::from_wide(&user_dir_w),
-                FILE_FLAGS_AND_ATTRIBUTES(attributes | FILE_ATTRIBUTE_HIDDEN.0),
-            )?;
-        };
+        if let Ok(metadata) = path.metadata() {
+            let attributes = metadata.file_attributes();
+            let user_dir_w: Vec<u16> = path.as_os_str().encode_wide().collect();
+            unsafe {
+                if let Err(error) = SetFileAttributesW(
+                    &BSTR::from_wide(&user_dir_w),
+                    FILE_FLAGS_AND_ATTRIBUTES(attributes | FILE_ATTRIBUTE_HIDDEN.0),
+                ) {
+                    log::error!("Failed to set file attributes: {}", error.report());
+                }
+            };
+        } else {
+            log::error!("Failed to get file metadata");
+        }
 
         Ok(())
     })
