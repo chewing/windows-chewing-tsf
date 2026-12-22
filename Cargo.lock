@@ -206,7 +206,7 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 [[package]]
 name = "chewing"
 version = "0.14.0-rc.3"
-source = "git+https://codeberg.org/chewing/libchewing.git#4a6c3758b2eae2383370f23501201edfd668f706"
+source = "git+https://codeberg.org/chewing/libchewing.git#8534735b14a858ff467ff86c2070b045da540bdf"
 dependencies = [
  "bstr",
  "der",
