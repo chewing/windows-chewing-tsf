@@ -2,11 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
-## 26.12.x
+## 26.12.792 - 2026-12-22
 
 ### 🐛 Bug Fixes
 
 - tip: more robust handling of failed user dir migration
+- tip: only use end of sentence scoring when the input buffer contains
+  a single word
+- tip: fix a potential crash at text insertion
 
 
 ## 26.12.787 - 2026-12-20
